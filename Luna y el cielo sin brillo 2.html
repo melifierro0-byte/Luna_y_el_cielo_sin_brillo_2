@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Luna — Atrapa tu brillo v4</title>
+<style>
+  :root {
+    --bg: #081129;
+    --moon: #f2f6ff;
+    --accent: #ffd86b;
+    --muted: #9fb3d6;
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+  }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: linear-gradient(180deg, var(--bg) 0%, #0b2a47 60%, #071225 100%);
+    color: #fff;
+    overflow-x: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  .app {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px;
+  }
+
+  header { text-align: center; margin-bottom: 10px; }
+  h1 { font-size: 22px; margin: 0; }
+  p.lead { margin: 4px 0; color: var(--muted); font-size: 14px; }
+
+  .stage {
+    width: 100%;
+    max-width: 600px;
+    aspect-ratio: 16/9;
+    background: radial-gradient(1200px 400px at 20% 10%, rgba(255,255,255,0.02), transparent),
+                linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+    border-radius: 12px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.05);
+    flex-shrink: 0;
+    touch-action: none;
+  }
+
+  .moon {
+    position: absolute;
+    right: 16px; top: 16px;
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #fffefc, #e6f0ff);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+  .moon small { color: #46607f; font-size: 12px; }
+
+  .play-area {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .star {
+    position: absolute;
+    pointer-events: auto;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .shape {
+    width: 100%;
+    height: 100%;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #fff6d6, #ffd86b);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #704200;
+    font-weight: 700;
+    box-shadow: 0 8px 18px rgba(0,0,0,0.18);
+    font-size: 22px;
+  }
+
+  .compliment-display {
+    margin-top: 12px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #ffd86b;
+    text-align: center;
+    min-height: 28px;
+  }
+
+  footer.controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 14px;
+  }
+
+  button.ctrl {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.3);
+    color: var(--moon);
+    padding: 8px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 16px;
+  }
+
+  button.ctrl:hover {
+    background: rgba(255,255,255,0.1);
+  }
+
+  .info {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .pop {
+    animation: pop 400ms cubic-bezier(.2,.9,.3,1);
+  }
+
+  @keyframes pop {
+    0% { transform: scale(0.6); opacity: 0 }
+    50% { transform: scale(1.12); opacity: 1 }
+    100% { transform: scale(1) }
+  }
+
+  .fly-to-moon {
+    animation: fly 900ms cubic-bezier(.2,.8,.2,1) forwards;
+  }
+
+  @keyframes fly {
+    to { transform: translate(var(--tx), var(--ty)) scale(0.35); opacity: 0.95 }
+  }
+
+  /* Modal de instrucciones */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity .3s ease;
+  }
+
+  .modal.show { visibility: visible; opacity: 1; }
+
+  .modal-content {
+    background: #fff;
+    color: #052233;
+    padding: 20px;
+    border-radius: 12px;
+    max-width: 300px;
+    text-align: center;
+  }
+
+  .modal-content button {
+    margin-top: 12px;
+    background: #ffd86b;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  @media (max-width: 480px) {
+    h1 { font-size: 20px; }
+    .compliment-display { font-size: 18px; }
+    .moon { width: 80px; height: 80px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Luna — Atrapa tu brillo 🌙</h1>
+    <p class="lead">Toca las estrellas y deja que tu luz brille.</p>
+  </header>
+
+  <main class="stage" role="application">
+    <div class="moon" id="moon">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+        <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" fill="#fff"></path>
+      </svg>
+      <small>Luna</small>
+    </div>
+    <div class="play-area" id="playArea"></div>
+    <div class="info">Estrellas atrapadas: <span id="score">0</span> / <span id="total">6</span></div>
+  </main>
+
+  <div class="compliment-display" id="complimentDisplay">🌟 ¡Atrapa tu primera estrella!</div>
+
+  <footer class="controls">
+    <button class="ctrl" id="startBtn">Iniciar juego</button>
+    <button class="ctrl" id="resetBtn">Reiniciar</button>
+    <button class="ctrl" id="instructionsBtn">Instrucciones</button>
+  </footer>
+</div>
+
+<!-- Modal de instrucciones -->
+<div class="modal" id="instructionsModal">
+  <div class="modal-content">
+    <h3>🌙 Instrucciones</h3>
+    <p>1️⃣ Pulsa "Iniciar juego".<br>
+       2️⃣ Toca las estrellas que aparecen.<br>
+       3️⃣ Cada vez que atrapes una, verás una frase bonita.<br>
+       4️⃣ Atrapa todas para que el cielo vuelva a brillar.</p>
+    <button id="closeModal">Entendido</button>
+  </div>
+</div>
+
+<template id="starTpl">
+  <div class="star"><div class="shape">⭐</div></div>
+</template>
+
+<script>
+(function(){
+  const playArea=document.getElementById('playArea');
+  const startBtn=document.getElementById('startBtn');
+  const resetBtn=document.getElementById('resetBtn');
+  const instructionsBtn=document.getElementById('instructionsBtn');
+  const scoreEl=document.getElementById('score');
+  const totalEl=document.getElementById('total');
+  const moon=document.getElementById('moon');
+  const complimentDisplay=document.getElementById('complimentDisplay');
+  const modal=document.getElementById('instructionsModal');
+  const closeModal=document.getElementById('closeModal');
+  const starTpl=document.getElementById('starTpl');
+
+  let totalStars=6, score=0, stars=[], running=false;
+  const compliments=['✨ ¡Eres brillante!','💫 ¡Qué valiente!','🌟 Tu luz encanta','😊 ¡Qué sonrisa!','🌈 Eres especial','⭐ ¡Brillas mucho!'];
+  totalEl.textContent=totalStars;
+
+  function rand(min,max){return Math.random()*(max-min)+min;}
+
+  function placeStars(n){
+    clearStars();
+    const areaRect=playArea.getBoundingClientRect();
+    for(let i=0;i<n;i++){
+      const node=starTpl.content.firstElementChild.cloneNode(true);
+      const size=Math.round(30+Math.random()*40);
+      node.style.width=size+'px';
+      node.style.height=size+'px';
+
+      const margin=10;
+      const x=Math.max(margin,Math.min(areaRect.width - size - margin, rand(margin, areaRect.width - size - margin)));
+      const y=Math.max(margin,Math.min(areaRect.height - size - margin, rand(margin, areaRect.height - size - margin)));
+      node.style.left=x+'px';
+      node.style.top=y+'px';
+
+      node.addEventListener('pointerdown',()=>catchStar(node),{passive:true});
+      playArea.appendChild(node);
+      stars.push(node);
+      node.classList.add('pop');
+    }
+    requestAnimationFrame(()=>floatStars());
+  }
+
+  function floatStars(){
+    stars.forEach((s,idx)=>{
+      if(!s)return;
+      const t=Math.sin((Date.now()/800)+idx)*6;
+      s.style.transform=`translateY(${t}px)`;
+    });
+    if(running) requestAnimationFrame(floatStars);
+  }
+
+  function catchStar(node){
+    if(!running||node.classList.contains('caught'))return;
+    node.classList.add('caught');
+    complimentDisplay.textContent=compliments[Math.floor(Math.random()*compliments.length)];
+
+    const starRect=node.getBoundingClientRect();
+    const moonRect=moon.getBoundingClientRect();
+    const tx=(moonRect.left+moonRect.width/2)-(starRect.left+starRect.width/2);
+    const ty=(moonRect.top+moonRect.height/2)-(starRect.top+starRect.height/2);
+    node.style.setProperty('--tx',tx+'px');
+    node.style.setProperty('--ty',ty+'px');
+    node.classList.add('fly-to-moon');
+
+    node.addEventListener('animationend',()=>{
+      score+=1;
+      scoreEl.textContent=score;
+      node.remove();
+      if(score>=totalStars){
+        running=false;
+        setTimeout(()=>complimentDisplay.textContent='🌕 ¡El cielo volvió a brillar!',300);
+      }
+    },{once:true});
+  }
+
+  function clearStars(){stars.forEach(s=>s.remove());stars=[];}
+
+  function startGame(){
+    if(running)return;
+    score=0;scoreEl.textContent=score;
+    complimentDisplay.textContent='✨ ¡Comienza a brillar!';
+    running=true;clearStars();placeStars(totalStars);
+  }
+
+  function resetGame(){
+    running=false;score=0;scoreEl.textContent=score;
+    complimentDisplay.textContent='🌟 ¡Atrapa tu primera estrella!';
+    clearStars();
+  }
+
+  startBtn.addEventListener('pointerdown',startGame,{passive:true});
+  resetBtn.addEventListener('pointerdown',resetGame,{passive:true});
+  instructionsBtn.addEventListener('pointerdown',()=>modal.classList.add('show'),{passive:true});
+  closeModal.addEventListener('pointerdown',()=>modal.classList.remove('show'),{passive:true});
+
+  window.addEventListener('load',()=>{
+    placeStars(3);
+    running=false;
+  });
+})();
+</script>
+</body>
+</html>
+
+
